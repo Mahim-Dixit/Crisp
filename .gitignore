@@ -1,0 +1,34 @@
+/build*/
+/data/
+/web/node_modules/
+/web/dist/
+/web/tsconfig.tsbuildinfo
+/web/.env
+.env
+*.wal
+*.log
+.DS_Store
+Thumbs.db
+*.snapshot
+
+# IDEs and local tooling
+/.idea/
+/.vscode/
+CMakeUserPresets.json
+*.swp
+*.swo
+*~
+
+# Node tooling and test artifacts
+/web/.npm/
+/web/coverage/
+coverage/
+.nyc_output/
+
+# Native diagnostics and generated files
+*.core
+core.*
+*.dSYM/
+*.profraw
+*.gcda
+*.gcno

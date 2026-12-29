@@ -1,0 +1,64 @@
+name: CRISP CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build --parallel
+      - name: Unit tests
+        run: ctest --test-dir build --output-on-failure
+      - name: Integration smoke test
+        run: python3 scripts/smoke_test.py --server ./build/crisp_server
+      - name: Bidirectional numeric integration test
+        run: python3 scripts/bidirectional_test.py --server ./build/crisp_server --cpp-editor ./build/crisp_cpp_editor
+      - name: Typed React/C++ integration test
+        run: python3 scripts/typed_smoke_test.py --server ./build/crisp_server --typed-editor ./build/crisp_typed_editor
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.16.0
+          cache: npm
+          cache-dependency-path: web/package.json
+      - name: Install dependencies
+        working-directory: web
+        run: npm install --no-audit --no-fund
+      - name: Browser codec and synchronization tests
+        working-directory: web
+        run: npm run test:codec
+      - name: Production build
+        working-directory: web
+        run: npm run build
+
+  sanitizers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure ASan and UBSan
+        run: >-
+          cmake -S . -B build-asan -DCMAKE_BUILD_TYPE=Debug
+          -DCMAKE_CXX_FLAGS='-fsanitize=address,undefined -fno-omit-frame-pointer'
+          -DCMAKE_EXE_LINKER_FLAGS='-fsanitize=address,undefined'
+      - name: Build sanitized native targets
+        run: cmake --build build-asan --parallel 2
+      - name: Sanitized unit tests
+        env:
+          ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
+          UBSAN_OPTIONS: halt_on_error=1
+        run: ctest --test-dir build-asan --output-on-failure
+      - name: Sanitized cross-runtime integration
+        env:
+          ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
+          UBSAN_OPTIONS: halt_on_error=1
+        run: python3 scripts/typed_smoke_test.py --server ./build-asan/crisp_server --typed-editor ./build-asan/crisp_typed_editor

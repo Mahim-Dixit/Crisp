@@ -1,0 +1,20 @@
+FROM debian:bookworm-slim AS build
+RUN apt-get update && apt-get install -y --no-install-recommends cmake g++ make && rm -rf /var/lib/apt/lists/*
+WORKDIR /src
+COPY CMakeLists.txt ./
+COPY server ./server
+COPY examples ./examples
+RUN cmake -S . -B /build -DCMAKE_BUILD_TYPE=Release -DCRISP_BUILD_TESTS=OFF \
+    && cmake --build /build --parallel
+
+FROM debian:bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends libstdc++6 \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --system --uid 10001 --create-home crisp \
+    && mkdir -p /var/lib/crisp && chown -R crisp:crisp /var/lib/crisp
+COPY --from=build /build/crisp_server /usr/local/bin/crisp_server
+USER crisp
+ENV CRISP_HOST=0.0.0.0 CRISP_PORT=9080 CRISP_DATA_DIR=/var/lib/crisp
+EXPOSE 9080
+VOLUME ["/var/lib/crisp"]
+ENTRYPOINT ["/usr/local/bin/crisp_server"]

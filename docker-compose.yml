@@ -1,0 +1,37 @@
+# Local-only demo profile. The browser token is embedded in the static bundle;
+# keep both published ports bound to loopback and never expose this profile publicly.
+services:
+  crisp-server:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.server
+    environment:
+      CRISP_HOST: 0.0.0.0
+      CRISP_PORT: 9080
+      CRISP_DATA_DIR: /var/lib/crisp
+      CRISP_WORKERS: 4
+      CRISP_ALLOWED_ORIGINS: http://localhost:8080,http://127.0.0.1:8080
+      CRISP_API_TOKEN: ${CRISP_API_TOKEN:?Set a strong CRISP_API_TOKEN in .env}
+    volumes:
+      - crisp-data:/var/lib/crisp
+    expose:
+      - "9080"
+    ports:
+      - "127.0.0.1:9080:9080"
+    restart: unless-stopped
+
+  crisp-web:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+      args:
+        VITE_CRISP_API_URL: /
+        VITE_CRISP_API_TOKEN: ${CRISP_API_TOKEN:?Set a strong CRISP_API_TOKEN in .env}
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      - crisp-server
+    restart: unless-stopped
+
+volumes:
+  crisp-data:
