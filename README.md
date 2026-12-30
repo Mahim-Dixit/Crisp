@@ -50,7 +50,7 @@ crisp/
 │   ├── scripts/             # Dependency-light browser codec verification
 │   └── src/                 # React control surface
 ├── scripts/                 # Cross-runtime and integration tests
-├── docs/                    # Architecture, protocol, custom types, security, operations, reports
+├── docs/                    # Architecture, protocol, custom types, fuzzing, security, operations, reports
 ├── docker/                  # Container and reverse-proxy configuration
 └── docker-compose.yml        # Local-only demonstration profile
 ```
