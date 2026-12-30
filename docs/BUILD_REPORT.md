@@ -2,8 +2,8 @@
 
 **Local verification date:** 2026-12-29
 **CI verification date:** 2026-12-30
-**Latest full-matrix CI run:** [GitHub Actions run 52713282014](https://github.com/Mahim-Dixit/Crisp/actions/runs/52713282014)  
-**Verified commit:** `2e2a99d19681495768745525281628b0ad9a4e01`  
+**Latest full-matrix CI run:** [GitHub Actions run 52713282014](https://github.com/Mahim-Dixit/Crisp/actions/runs/52715986507)  
+**Verified commit:** `e328b437b1de85b1be9693823aa020dec3d5ed8e`  
 **Host:** Linux x86-64  
 **Compiler:** GCC 14.2.0  
 **CMake:** 3.31.6  
@@ -116,12 +116,10 @@ On 2026-12-30, the dedicated GitHub Actions frontend job installed the pinned Ty
 
 Additional dependency-free type checks were run for the core browser protocol/value/UI modules. A separate App TSX semantic pass used minimal React/JSX type stubs; this is not equivalent to checking the application against the actual installed React type packages.
 
-**Still not verified:** The npm dependency graph is not yet locked by a committed `package-lock.json`; CI currently uses `npm install` rather than `npm ci`. The successful CI run proves the frontend built with the dependencies resolved during that run, not that future installs are byte-for-byte reproducible. A lockfile must be generated and committed, then CI changed to `npm ci`.
+**Reproducible frontend installation:** `web/package-lock.json` is committed (lockfile version 3), TypeScript is pinned to 5.8.3, and CI uses `npm ci` with the lockfile as its cache dependency. The merged `main` commit passed the full five-job CI matrix, including the lockfile-based frontend install, browser codec tests, TypeScript check, and Vite production build.
 
 ## Platform and operational checks not run
 
-- Docker / Docker Compose image build.
-- Windows/MSVC build.
 - Public TLS ingress, production identity provider and per-principal/per-object authorization.
 - Load/soak/capacity benchmarks and multi-process or replicated operation.
 - Broad protocol/value/WAL fuzzing, external penetration testing and independent security audit.
@@ -137,4 +135,4 @@ Custom types require explicit `Codec<T>` definitions. Templates need explicit co
 
 CRISP 0.5.0 is a tested C++ engineering prototype with a portable typed object model, explicit custom struct/class codecs, registered constructors and trusted executable behavior, query and mutation return values, React/native C++ clients, revision conflict protection, tenant-scoped bearer controls, and durable journal/checkpoint recovery. Local Debug, Release and ASan/UBSan builds passed their then-current CTest suite. The 2026-12-30 GitHub Actions full matrix passed Linux native, frontend, ASan/UBSan, Windows/MSVC, and Docker/Compose jobs on the documented commit.
 
-It is **not security-certified and must not be exposed directly to the public Internet**. Before public deployment, add TLS and a trusted identity-aware gateway, fine-grained principal/object/field authorization, rate limits, audit controls, load and fuzz testing, backup/restore validation, and platform-specific release verification. Commit an npm lockfile and switch CI to `npm ci` for reproducible frontend dependency resolution.
+It is **not security-certified and must not be exposed directly to the public Internet**. Before public deployment, add TLS and a trusted identity-aware gateway, fine-grained principal/object/field authorization, rate limits, audit controls, load and fuzz testing, backup/restore validation, and platform-specific release verification. The npm lockfile and `npm ci` workflow are now implemented and passed in the merged-main CI run.
