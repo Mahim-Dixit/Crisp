@@ -16,6 +16,10 @@ add_library(crisp_core
 )
 target_include_directories(crisp_core PUBLIC server/include)
 target_compile_features(crisp_core PUBLIC cxx_std_20)
+if(WIN32)
+  # Windows SDK min/max macros otherwise break std::min/std::max in every consumer.
+  target_compile_definitions(crisp_core PUBLIC NOMINMAX WIN32_LEAN_AND_MEAN)
+endif()
 if(MSVC)
   target_compile_options(crisp_core PRIVATE /W4 /permissive-)
 else()
