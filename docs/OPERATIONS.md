@@ -83,6 +83,22 @@ Typed clients should:
 
 Paged typed snapshots are invalidated by any global store commit between pages. Under sustained writes, clients may need repeated snapshot retries. This is the intentional consistency/simplicity trade-off for 0.5.0.
 
+## Read-only typed-object benchmark
+
+For a workload-specific baseline, create or identify a typed object and run the standard-library benchmark:
+
+```bash
+export CRISP_BENCH_TOKEN='your-tenant-read-token'
+python3 scripts/benchmark_typed_reads.py \
+  --url http://127.0.0.1:9080 \
+  --handle 1 \
+  --requests 5000 \
+  --concurrency 16 \
+  --warmup 100
+```
+
+The benchmark performs read-only typed-object requests through the real HTTP/binary endpoint and reports successful reads per second plus p50/p95/p99/max request latency. It opens a new HTTP request for each operation, matching the server's `Connection: close` behavior. It does not benchmark mutation contention, large payloads, browser rendering, TLS/reverse-proxy overhead, or multi-process operation. Record host CPU, memory, compiler/build type, server worker count, object shape/size, and exact command alongside results. Do not publish a throughput number without those conditions.
+
 ## Graceful shutdown and restart
 
 The process should be stopped through its service manager/container lifecycle. The main process joins worker threads on shutdown. The journal is flushed synchronously at each mutation. After restart, recovery validates checkpoint and journal. Preserve startup errors; do not delete a bad record to make the process start, because the complete corrupt-record case requires investigation or restore from a known-good backup.
