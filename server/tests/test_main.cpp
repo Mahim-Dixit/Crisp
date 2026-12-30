@@ -814,6 +814,66 @@ void test_typed_vault_concurrent_increment_stress() {
     }
 }
 
+
+void test_typed_vault_clean_backup_restore_pair() {
+    const auto root = std::filesystem::temp_directory_path() / "crisp-backup-restore-test";
+    const auto source_dir = root / "source";
+    const auto restore_dir = root / "restored";
+    std::error_code ec;
+    std::filesystem::remove_all(root, ec);
+    std::filesystem::create_directories(source_dir);
+    std::filesystem::create_directories(restore_dir);
+
+    const auto source_wal = source_dir / "typed.wal";
+    auto source_snapshot = source_wal;
+    source_snapshot += ".snapshot";
+    const auto restored_wal = restore_dir / "typed.wal";
+    auto restored_snapshot = restored_wal;
+    restored_snapshot += ".snapshot";
+
+    std::uint64_t handle{};
+    {
+        crisp::TypedVault vault(16, 128, 128, source_wal);
+        const auto created = vault.create("backup", "asset",
+            crisp::Value::record({{"state", crisp::Value::string("before")}}), 81001);
+        CHECK(created.status == crisp::wire::Status::Ok);
+        handle = created.handle;
+        CHECK(vault.compact());
+        const auto current = vault.read("backup", handle);
+        const auto replacement = crisp::Value::string("after-backup-point");
+        const auto changed = vault.mutate("backup", handle, current.object.revision, 81002,
+            {crisp::PathSegment::key_segment("state")}, crisp::PathMutation::Set, &replacement);
+        CHECK(changed.status == crisp::wire::Status::Ok);
+    }
+
+    // Copy both persistence files only after the source store has stopped cleanly.
+    CHECK(std::filesystem::exists(source_wal));
+    CHECK(std::filesystem::exists(source_snapshot));
+    std::filesystem::copy_file(source_wal, restored_wal,
+        std::filesystem::copy_options::overwrite_existing, ec);
+    CHECK(!ec);
+    ec.clear();
+    std::filesystem::copy_file(source_snapshot, restored_snapshot,
+        std::filesystem::copy_options::overwrite_existing, ec);
+    CHECK(!ec);
+
+    {
+        crisp::TypedVault restored(16, 128, 128, restored_wal);
+        const auto read = restored.read("backup", handle);
+        CHECK(read.status == crisp::wire::Status::Ok);
+        if (read.status == crisp::wire::Status::Ok) {
+            const auto* state = crisp::find_value(read.object.value,
+                {crisp::PathSegment::key_segment("state")});
+            CHECK(state && state->type == crisp::ValueType::String);
+            if (state && state->type == crisp::ValueType::String)
+                CHECK(state->text == "after-backup-point");
+        }
+        CHECK(restored.latest_sequence() == 2);
+    }
+
+    std::filesystem::remove_all(root, ec);
+}
+
 }
 
 int main() {
@@ -842,6 +902,7 @@ int main() {
     test_custom_method_runs_outside_store_lock();
     test_decoder_malformed_input_fuzz_smoke();
     test_typed_vault_concurrent_increment_stress();
+    test_typed_vault_clean_backup_restore_pair();
     if (failures) {
         std::cerr << failures << " test(s) failed\n";
         return EXIT_FAILURE;
