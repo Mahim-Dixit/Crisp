@@ -6,6 +6,7 @@ import argparse
 import os
 import re
 import socket
+import sys
 import struct
 import subprocess
 import tempfile
@@ -218,6 +219,16 @@ def main() -> int:
                            env=cpp_env, text=True, capture_output=True, timeout=8, check=True)
             status, _, _, after = read_typed(base, write_token, react_handle, 23)
             assert status == OK and after["value"]["name"] == "cpp-edited"
+
+            # Exercise the published read-only benchmark against the live typed HTTP endpoint.
+            benchmark_env = os.environ.copy()
+            benchmark_env["CRISP_BENCH_TOKEN"] = write_token
+            benchmark = subprocess.run([
+                sys.executable, str(Path(__file__).with_name("benchmark_typed_reads.py")),
+                "--url", base, "--handle", str(react_handle),
+                "--requests", "32", "--concurrency", "4", "--warmup", "4",
+            ], env=benchmark_env, text=True, capture_output=True, timeout=20, check=True)
+            assert "successful reads: 32" in benchmark.stdout and "errors: 0" in benchmark.stdout, benchmark.stdout
 
             # The native SDK returns a safe continuation cursor when a tenant-filtered page is full.
             changes_page = subprocess.run([str(editor), "127.0.0.1", str(port), "changes", "0", "1"],
