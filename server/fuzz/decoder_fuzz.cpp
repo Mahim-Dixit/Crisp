@@ -11,7 +11,8 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size
 
     // Exercise both request and response frame validation. Invalid inputs are
     // expected and must be rejected through the documented DecodeError path.
-    for (const bool expect_response : {false, true}) {
+    for (int response_flag = 0; response_flag < 2; ++response_flag) {
+        const bool expect_response = response_flag != 0;
         try {
             const auto frame = crisp::wire::decode(input, expect_response);
             crisp::wire::Reader payload(frame.payload);
