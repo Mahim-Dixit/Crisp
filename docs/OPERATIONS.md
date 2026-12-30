@@ -67,6 +67,8 @@ Recommended simple backup procedure:
 4. Start the server and verify `/health` plus a sample object read.
 5. Periodically restore a copy into an isolated test directory and verify object contents and sequence.
 
+The native regression suite includes a clean-stop backup/restore test that copies both `typed.wal` and `typed.wal.snapshot` into a separate directory and verifies the recovered object value and journal sequence. This validates the tested file-pair procedure; it does not replace an independent-host restore drill or backup monitoring.
+
 Do not copy only the checkpoint while ignoring a non-empty journal. Do not edit, truncate, rename, or delete WAL/checkpoint files while the server is running.
 
 ## Snapshot and change-feed clients
