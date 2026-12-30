@@ -251,7 +251,7 @@ python3 scripts/typed_smoke_test.py \
 
 # Browser binary codec and JSON type-marker round-trips
 cd web
-npm install
+npm ci
 npm run test:codec
 npm run build
 ```
@@ -274,9 +274,9 @@ The Compose profile is deliberately local-only. It binds published ports to `127
 
 ## Production readiness statement
 
-CRISP 0.5.0 is a tested C++ engineering prototype with generalized typed values, explicit custom C++ codecs, registered constructors, method calls and query results, explicit schema migrations, and shared React/native editing. It is **not security-certified or ready to expose directly to the public Internet**. The listener is plain HTTP, bearer credentials are static configuration, typed authorization is tenant-level rather than per-object/per-field, custom executable methods must be compiled into the trusted server, and the journal assumes exactly one server process owns a data directory. The 2026-12-30 CI matrix passed Linux native tests, frontend codec/type-check/production build, ASan/UBSan, Windows/MSVC Release build and CTest, and Docker/Compose image builds. Identity integration, TLS ingress, per-principal rate limits, audit retention, load/fuzz testing, backup/restore drills, HA/replication, multi-hop automatic migration chains, and reproducible npm dependency locking remain verification gates. These CI results are not a security certification or proof of production readiness.
+CRISP 0.5.0 is a tested C++ engineering prototype with generalized typed values, explicit custom C++ codecs, registered constructors, method calls and query results, explicit schema migrations, and shared React/native editing. It is **not security-certified or ready to expose directly to the public Internet**. The listener is plain HTTP, bearer credentials are static configuration, typed authorization is tenant-level rather than per-object/per-field, custom executable methods must be compiled into the trusted server, and the journal assumes exactly one server process owns a data directory. The 2026-12-30 main CI matrix passed Linux native tests, frontend codec/type-check/production build, ASan/UBSan, Windows/MSVC Release build and CTest, and Docker/Compose image builds. The reliability suite includes deterministic malformed-input, concurrent CAS and clean-stop backup/restore regression tests. A bounded Clang libFuzzer smoke campaign is added in the current verification PR; it is not a substitute for sustained fuzz campaigns. Identity integration, TLS ingress, per-principal rate limits, audit retention, HTTP load/soak testing, independent-host restore drills, external security review, HA/replication and multi-hop automatic migration chains remain verification gates. These CI results are not a security certification or proof of production readiness.
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/PROTOCOL.md](docs/PROTOCOL.md), [docs/SECURITY.md](docs/SECURITY.md), [docs/OPERATIONS.md](docs/OPERATIONS.md), and [docs/BUILD_REPORT.md](docs/BUILD_REPORT.md).
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/PROTOCOL.md](docs/PROTOCOL.md), [docs/FUZZING.md](docs/FUZZING.md), [docs/SECURITY.md](docs/SECURITY.md), [docs/OPERATIONS.md](docs/OPERATIONS.md), and [docs/BUILD_REPORT.md](docs/BUILD_REPORT.md).
 
 ## Open-source project
 
