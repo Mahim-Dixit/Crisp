@@ -727,7 +727,7 @@ void test_decoder_malformed_input_fuzz_smoke() {
     // Deterministic malformed-input corpus. This is a regression smoke test,
     // not a replacement for coverage-guided libFuzzer campaigns.
     std::uint64_t state = 0x9E3779B97F4A7C15ull;
-    const auto next_random = [&state]() mutable {
+    const auto next_random = [&state]() {
         state ^= state >> 12u;
         state ^= state << 25u;
         state ^= state >> 27u;
