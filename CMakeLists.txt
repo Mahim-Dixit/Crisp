@@ -35,6 +35,8 @@ if(CRISP_BUILD_FUZZERS)
   # Instrument the parser implementation as well as the fuzz entry point.
   target_compile_options(crisp_core PRIVATE
       -fsanitize=fuzzer-no-link,address,undefined -fno-omit-frame-pointer)
+  # Every executable that links the instrumented static core needs ASan/UBSan runtimes.
+  target_link_options(crisp_core INTERFACE -fsanitize=address,undefined)
   add_executable(crisp_decoder_fuzz server/fuzz/decoder_fuzz.cpp)
   target_link_libraries(crisp_decoder_fuzz PRIVATE crisp_core)
   target_compile_options(crisp_decoder_fuzz PRIVATE
