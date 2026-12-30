@@ -16,6 +16,10 @@ add_library(crisp_core
 )
 target_include_directories(crisp_core PUBLIC server/include)
 target_compile_features(crisp_core PUBLIC cxx_std_20)
+if(WIN32)
+  # Windows SDK min/max macros otherwise break std::min/std::max in every consumer.
+  target_compile_definitions(crisp_core PUBLIC NOMINMAX WIN32_LEAN_AND_MEAN)
+endif()
 if(MSVC)
   target_compile_options(crisp_core PRIVATE /W4 /permissive-)
 else()
@@ -71,11 +75,9 @@ if(CRISP_BUILD_TESTS)
       COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/custom_types_smoke_test.py
               $<TARGET_FILE:crisp_server> $<TARGET_FILE:crisp_custom_object_demo>)
   endif()
-  find_program(CRISP_NODE_EXECUTABLE node)
-  if(CRISP_NODE_EXECUTABLE)
-    add_test(NAME crisp_browser_codec
-      COMMAND ${CRISP_NODE_EXECUTABLE} ${CMAKE_SOURCE_DIR}/web/scripts/codec-test.mjs)
-  endif()
+  # Browser codec tests require the web workspace's pinned npm dependencies.
+  # They run in the dedicated frontend CI job after dependency installation,
+  # not in native CTest (which must remain valid without Node/npm installed).
 endif()
 
 install(TARGETS crisp_server crisp_core crisp_client crisp_cpp_editor crisp_typed_editor crisp_custom_object_demo

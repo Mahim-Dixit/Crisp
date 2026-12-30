@@ -30,10 +30,13 @@ jobs:
         with:
           node-version: 22.16.0
           cache: npm
-          cache-dependency-path: web/package.json
+          cache-dependency-path: web/package-lock.json
       - name: Install dependencies
         working-directory: web
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
+      - name: Verify pinned TypeScript compiler
+        working-directory: web
+        run: npm ls typescript
       - name: Browser codec and synchronization tests
         working-directory: web
         run: npm run test:codec
@@ -62,3 +65,27 @@ jobs:
           ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
           UBSAN_OPTIONS: halt_on_error=1
         run: python3 scripts/typed_smoke_test.py --server ./build-asan/crisp_server --typed-editor ./build-asan/crisp_typed_editor
+
+  windows-msvc:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure MSVC build
+        run: cmake -S . -B build -A x64 -DCRISP_BUILD_TESTS=ON
+      - name: Build Release
+        run: cmake --build build --config Release --parallel 2
+      - name: Run Windows tests
+        run: ctest --test-dir build -C Release --output-on-failure
+
+  container-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Compose configuration
+        env:
+          CRISP_API_TOKEN: ci-only-placeholder-token-123456
+        run: docker compose config --quiet
+      - name: Build server and web images
+        env:
+          CRISP_API_TOKEN: ci-only-placeholder-token-123456
+        run: docker compose build

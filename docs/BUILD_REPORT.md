@@ -1,12 +1,29 @@
 # CRISP 0.5.0 — build and verification report
 
-**Verification date:** 2026-12-29  
+**Local verification date:** 2026-12-29
+**CI verification date:** 2026-12-30
+**Latest full-matrix CI run:** [GitHub Actions run 52713282014](https://github.com/Mahim-Dixit/Crisp/actions/runs/52713282014)  
+**Verified commit:** `2e2a99d19681495768745525281628b0ad9a4e01`  
 **Host:** Linux x86-64  
 **Compiler:** GCC 14.2.0  
 **CMake:** 3.31.6  
 **Node:** v22.16.0  
 **Global TypeScript:** 5.8.3  
 **Release:** 0.5.0
+
+## Latest cross-platform CI verification
+
+The complete five-job matrix passed on commit `2e2a99d19681495768745525281628b0ad9a4e01` on 2026-12-30:
+
+| Job | Result | Coverage |
+|---|---|---|
+| `native` | Passed | Linux CMake build, CTest and native integration |
+| `frontend` | Passed | TypeScript dependency check, browser codec suite, TypeScript check and Vite production build |
+| `sanitizers` | Passed | Linux ASan/UBSan build and tests |
+| `windows-msvc` | Passed | Windows Server 2025 / Visual Studio 2026 MSVC Release build and CTest |
+| `container-build` | Passed | Docker Compose configuration and server/web image builds |
+
+The Windows job exposed and helped correct Windows SDK `min`/`max` macro pollution. `NOMINMAX` and `WIN32_LEAN_AND_MEAN` are now propagated through the CMake target for Windows builds. These results verify the tested CI configuration and commit; they are not a security certification or a guarantee for every compiler/OS combination.
 
 ## Final native verification
 
@@ -18,11 +35,12 @@ The exact final source tree, including the idempotent schema-migration retry reg
 | Optimized Release | Passed | 3/3 passed | Passed |
 | AddressSanitizer + UndefinedBehaviorSanitizer | Passed | 3/3 passed | Passed |
 
-Each CTest run includes:
+The earlier local Debug, Release and ASan/UBSan runs each reported 3/3 CTest targets passing. The CI layout was then corrected so native CTest does not depend on npm packages being installed. In the current CI workflow, native CTest contains two native targets:
 
 1. `crisp_tests` — native engine, typed-store, registry, protocol, journal, security and concurrency tests.
 2. `crisp_custom_types_integration` — starts a fresh loopback server and exercises the native C++ client through the real HTTP/binary protocol.
-3. `crisp_browser_codec` — executes the dependency-light browser protocol/value-codec test suite and parses the React TypeScript/TSX source using the globally installed TypeScript compiler.
+
+The browser codec suite is run in the dedicated frontend job after installing the web workspace dependencies.
 
 Reproduce the Debug build with:
 
@@ -88,7 +106,7 @@ The native suite covers:
 
 ## Browser client checks
 
-`web/scripts/codec-test.mjs` is run by CTest and uses global TypeScript 5.8.3 when the package-local TypeScript installation is absent. It checks:
+On 2026-12-30, the dedicated GitHub Actions frontend job installed the pinned TypeScript 5.8.3 package, passed `npm run test:codec`, and completed `npm run build` (`tsc --noEmit && vite build`). Vite emitted the production JavaScript and CSS bundles successfully. The codec suite checks:
 
 - All 13 portable value families, JSON editor markers and signed/unsigned 64-bit boundaries.
 - Bytes, matrices, tensors, graphs, custom schema values, nested/quoted paths and frame checksums.
@@ -98,11 +116,11 @@ The native suite covers:
 
 Additional dependency-free type checks were run for the core browser protocol/value/UI modules. A separate App TSX semantic pass used minimal React/JSX type stubs; this is not equivalent to checking the application against the actual installed React type packages.
 
-**Not verified:** `npm install` did not complete because package-registry resolution timed out, so the complete `npm run build` (project-wide `tsc --noEmit` with actual React/Vite dependencies plus the Vite production bundle) could not be run. There is no generated `node_modules` tree and no npm lockfile in this release archive. The codec test remains useful but is not a substitute for the full production build.
+**Still not verified:** The npm dependency graph is not yet locked by a committed `package-lock.json`; CI currently uses `npm install` rather than `npm ci`. The successful CI run proves the frontend built with the dependencies resolved during that run, not that future installs are byte-for-byte reproducible. A lockfile must be generated and committed, then CI changed to `npm ci`.
 
 ## Platform and operational checks not run
 
-- Docker / Docker Compose image build: Docker CLI was unavailable in the environment.
+- Docker / Docker Compose image build.
 - Windows/MSVC build.
 - Public TLS ingress, production identity provider and per-principal/per-object authorization.
 - Load/soak/capacity benchmarks and multi-process or replicated operation.
@@ -117,6 +135,6 @@ Custom types require explicit `Codec<T>` definitions. Templates need explicit co
 
 ## Release assessment
 
-CRISP 0.5.0 is a tested C++ engineering prototype with a portable typed object model, explicit custom struct/class codecs, registered constructors and trusted executable behavior, query and mutation return values, React/native C++ clients, revision conflict protection, tenant-scoped bearer controls, and durable journal/checkpoint recovery. Debug, Release and ASan/UBSan builds each pass all three CTest targets on Linux/GCC.
+CRISP 0.5.0 is a tested C++ engineering prototype with a portable typed object model, explicit custom struct/class codecs, registered constructors and trusted executable behavior, query and mutation return values, React/native C++ clients, revision conflict protection, tenant-scoped bearer controls, and durable journal/checkpoint recovery. Local Debug, Release and ASan/UBSan builds passed their then-current CTest suite. The 2026-12-30 GitHub Actions full matrix passed Linux native, frontend, ASan/UBSan, Windows/MSVC, and Docker/Compose jobs on the documented commit.
 
-It is **not security-certified and must not be exposed directly to the public Internet**. Before public deployment, add TLS and a trusted identity-aware gateway, fine-grained principal/object/field authorization, rate limits, audit controls, load and fuzz testing, backup/restore validation, and platform-specific release verification. Run the full React build in CI with pinned dependencies and a committed lockfile.
+It is **not security-certified and must not be exposed directly to the public Internet**. Before public deployment, add TLS and a trusted identity-aware gateway, fine-grained principal/object/field authorization, rate limits, audit controls, load and fuzz testing, backup/restore validation, and platform-specific release verification. Commit an npm lockfile and switch CI to `npm ci` for reproducible frontend dependency resolution.
