@@ -31,11 +31,11 @@ The exact final source tree, including the idempotent schema-migration retry reg
 
 | Configuration | Build | CTest | Result |
 |---|---:|---:|---|
-| Debug | Passed | 3/3 passed | Passed |
-| Optimized Release | Passed | 3/3 passed | Passed |
-| AddressSanitizer + UndefinedBehaviorSanitizer | Passed | 3/3 passed | Passed |
+| Debug | Passed | 2/2 passed | Passed |
+| Optimized Release | Passed | 2/2 passed | Passed |
+| AddressSanitizer + UndefinedBehaviorSanitizer | Passed | 2/2 passed | Passed |
 
-The earlier local Debug, Release and ASan/UBSan runs each reported 3/3 CTest targets passing. The CI layout was then corrected so native CTest does not depend on npm packages being installed. In the current CI workflow, native CTest contains two native targets:
+The current CI CTest configuration contains two registered native targets, and the latest main native job reported 2/2 passing. The CI layout keeps native CTest independent of npm packages. The two targets are:
 
 1. `crisp_tests` — native engine, typed-store, registry, protocol, journal, security and concurrency tests.
 2. `crisp_custom_types_integration` — starts a fresh loopback server and exercises the native C++ client through the real HTTP/binary protocol.
@@ -106,6 +106,10 @@ The native suite covers:
 - Snapshot invalidation on intervening writes and tenant-filtered change-feed pagination across interleaved tenant changes.
 - Server startup refusal for unauthenticated non-loopback binding.
 - Schema migration retry idempotency and revision preservation.
+
+## Read-only HTTP benchmark
+
+`scripts/benchmark_typed_reads.py` provides a standard-library, read-only typed-object benchmark against the real HTTP/binary endpoint. It reports successful reads per second and p50/p95/p99/max latency for a specified handle and concurrency. It is a workload-specific measurement tool, not a pre-established performance result or capacity guarantee. See [OPERATIONS.md](OPERATIONS.md) for invocation and reporting requirements.
 
 ## Browser client checks
 
