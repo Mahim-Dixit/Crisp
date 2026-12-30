@@ -84,7 +84,7 @@ Store tokens in a secret manager or protected service environment. Do not commit
 - Persistent audit trail with tamper evidence and retention management.
 - Multi-process or multi-region replication, clustering, leader election, failover, or distributed transactions.
 - Encrypted/authenticated WAL records and schema migration tooling.
-- A deterministic 8,192-sample malformed-input regression test now exercises frame, recursive value and path decoders. An optional Clang libFuzzer harness and bounded CI smoke campaign are being added; long-duration coverage-guided campaigns across WAL recovery and all parser surfaces, plus independent penetration testing, remain outstanding.
+- A deterministic 8,192-sample malformed-input regression test now exercises frame, recursive value and path decoders. An optional Clang libFuzzer harness and bounded 20-second CI smoke campaign are implemented; long-duration coverage-guided campaigns across WAL recovery and all parser surfaces, plus independent penetration testing, remain outstanding.
 - The 2026-12-30 CI matrix passed Docker/Compose image builds and a Windows Server 2025 / Visual Studio 2026 MSVC Release build plus CTest. This is a bounded CI result, not verification of every supported host/toolchain.
 - The frontend passed CI type-check, codec tests, and Vite production build. `web/package-lock.json` is committed, TypeScript is pinned to 5.8.3, and CI uses `npm ci` for lockfile-based dependency installation.
 
