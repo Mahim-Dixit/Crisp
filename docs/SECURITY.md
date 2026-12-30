@@ -86,7 +86,7 @@ Store tokens in a secret manager or protected service environment. Do not commit
 - Encrypted/authenticated WAL records and schema migration tooling.
 - Formal fuzzing of every protocol decoder and independent penetration testing.
 - The 2026-12-30 CI matrix passed Docker/Compose image builds and a Windows Server 2025 / Visual Studio 2026 MSVC Release build plus CTest. This is a bounded CI result, not verification of every supported host/toolchain.
-- The frontend passed CI type-check, codec tests, and Vite production build; npm dependency locking is still pending.
+- The frontend passed CI type-check, codec tests, and Vite production build. `web/package-lock.json` is committed, TypeScript is pinned to 5.8.3, and CI uses `npm ci` for lockfile-based dependency installation.
 
 ## Production release gates
 
