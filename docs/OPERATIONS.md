@@ -67,6 +67,8 @@ Recommended simple backup procedure:
 4. Start the server and verify `/health` plus a sample object read.
 5. Periodically restore a copy into an isolated test directory and verify object contents and sequence.
 
+The native regression suite includes a clean-stop backup/restore test that copies both `typed.wal` and `typed.wal.snapshot` into a separate directory and verifies the recovered object value and journal sequence. This validates the tested file-pair procedure; it does not replace an independent-host restore drill or backup monitoring.
+
 Do not copy only the checkpoint while ignoring a non-empty journal. Do not edit, truncate, rename, or delete WAL/checkpoint files while the server is running.
 
 ## Snapshot and change-feed clients
@@ -80,6 +82,22 @@ Typed clients should:
 5. if the change feed returns `ResyncRequired`, reload a complete snapshot.
 
 Paged typed snapshots are invalidated by any global store commit between pages. Under sustained writes, clients may need repeated snapshot retries. This is the intentional consistency/simplicity trade-off for 0.5.0.
+
+## Read-only typed-object benchmark
+
+For a workload-specific baseline, create or identify a typed object and run the standard-library benchmark:
+
+```bash
+export CRISP_BENCH_TOKEN='your-tenant-read-token'
+python3 scripts/benchmark_typed_reads.py \
+  --url http://127.0.0.1:9080 \
+  --handle 1 \
+  --requests 5000 \
+  --concurrency 16 \
+  --warmup 100
+```
+
+The benchmark performs read-only typed-object requests through the real HTTP/binary endpoint and reports successful reads per second plus p50/p95/p99/max request latency. It opens a new HTTP request for each operation, matching the server's `Connection: close` behavior. It does not benchmark mutation contention, large payloads, browser rendering, TLS/reverse-proxy overhead, or multi-process operation. Record host CPU, memory, compiler/build type, server worker count, object shape/size, and exact command alongside results. Do not publish a throughput number without those conditions.
 
 ## Graceful shutdown and restart
 

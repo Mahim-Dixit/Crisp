@@ -17,6 +17,8 @@ jobs:
         run: ctest --test-dir build --output-on-failure
       - name: Integration smoke test
         run: python3 scripts/smoke_test.py --server ./build/crisp_server
+      - name: Check benchmark script syntax
+        run: python3 -m py_compile scripts/benchmark_typed_reads.py
       - name: Bidirectional numeric integration test
         run: python3 scripts/bidirectional_test.py --server ./build/crisp_server --cpp-editor ./build/crisp_cpp_editor
       - name: Typed React/C++ integration test
@@ -89,3 +91,25 @@ jobs:
         env:
           CRISP_API_TOKEN: ci-only-placeholder-token-123456
         run: docker compose build
+
+  fuzz-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Clang
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang
+      - name: Configure libFuzzer target
+        env:
+          CC: clang
+          CXX: clang++
+        run: >-
+          cmake -S . -B build-fuzz -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          -DCRISP_BUILD_TESTS=OFF -DCRISP_BUILD_FUZZERS=ON
+      - name: Build instrumented decoder
+        run: cmake --build build-fuzz --target crisp_decoder_fuzz --parallel 2
+      - name: Run bounded fuzz smoke campaign
+        run: |
+          mkdir -p fuzz-corpus
+          ./build-fuzz/crisp_decoder_fuzz -max_total_time=20 -timeout=5 -rss_limit_mb=2048 -max_len=1048576 fuzz-corpus
