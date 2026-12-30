@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <exception>
+#include <new>
 #include <span>
 
 extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size) {
@@ -18,7 +19,9 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size
             crisp::wire::Reader payload(frame.payload);
             try {
                 (void)crisp::read_value(payload);
-            } catch (const std::exception&) {
+            } catch (const std::bad_alloc&) {
+            throw;
+        } catch (const std::exception&) {
             }
             try {
                 crisp::wire::Reader path_reader(frame.payload);
