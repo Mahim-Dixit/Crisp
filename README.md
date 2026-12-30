@@ -72,7 +72,7 @@ python3 scripts/typed_smoke_test.py --server ./build/crisp_server --typed-editor
 
 # In a second terminal, install and run React
 cd web
-npm install
+npm ci
 npm run test:codec
 npm run build
 npm run dev
