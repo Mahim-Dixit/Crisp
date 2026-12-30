@@ -722,6 +722,98 @@ void test_custom_method_journal_replay() {
     std::filesystem::remove(path, ec); std::filesystem::remove(checkpoint, ec);
 }
 
+
+void test_decoder_malformed_input_fuzz_smoke() {
+    // Deterministic malformed-input corpus. This is a regression smoke test,
+    // not a replacement for coverage-guided libFuzzer campaigns.
+    std::uint64_t state = 0x9E3779B97F4A7C15ull;
+    const auto next_random = [&state]() mutable {
+        state ^= state >> 12u;
+        state ^= state << 25u;
+        state ^= state >> 27u;
+        return state * 0x2545F4914F6CDD1Dull;
+    };
+
+    for (std::size_t sample = 0; sample < 8192; ++sample) {
+        const auto length = static_cast<std::size_t>(next_random() % 513u);
+        std::vector<std::uint8_t> bytes(length);
+        for (auto& byte : bytes)
+            byte = static_cast<std::uint8_t>(next_random() & 0xFFu);
+
+        try {
+            (void)crisp::wire::decode(bytes);
+        } catch (const std::exception&) {
+            // Malformed frames are expected to fail closed.
+        }
+
+        try {
+            crisp::wire::Reader reader(bytes);
+            (void)crisp::read_value(reader);
+        } catch (const std::exception&) {
+            // Malformed value encodings are expected to fail closed.
+        }
+    }
+}
+
+void test_typed_vault_concurrent_increment_stress() {
+    crisp::TypedVault vault(4, 4096, 8192);
+    const auto created = vault.create("stress", "counter",
+        crisp::Value::record({{"count", crisp::Value::int64(0)}}), 70001);
+    CHECK(created.status == crisp::wire::Status::Ok);
+
+    constexpr int thread_count = 8;
+    constexpr int increments_per_thread = 100;
+    std::atomic<std::uint64_t> next_transaction{71000};
+    std::atomic<int> errors{0};
+    std::vector<std::thread> workers;
+    workers.reserve(thread_count);
+
+    for (int worker = 0; worker < thread_count; ++worker) {
+        workers.emplace_back([&] {
+            for (int n = 0; n < increments_per_thread; ++n) {
+                bool committed = false;
+                while (!committed) {
+                    const auto current = vault.read("stress", created.handle);
+                    if (current.status != crisp::wire::Status::Ok) {
+                        ++errors;
+                        break;
+                    }
+                    const auto* count = crisp::find_value(current.object.value,
+                        {crisp::PathSegment::key_segment("count")});
+                    if (!count || count->type != crisp::ValueType::Int64) {
+                        ++errors;
+                        break;
+                    }
+                    const auto replacement = crisp::Value::int64(count->signed_integer + 1);
+                    const auto result = vault.mutate("stress", created.handle,
+                        current.object.revision, next_transaction.fetch_add(1),
+                        {crisp::PathSegment::key_segment("count")},
+                        crisp::PathMutation::Set, &replacement);
+                    if (result.status == crisp::wire::Status::Ok) {
+                        committed = true;
+                    } else if (result.status != crisp::wire::Status::Conflict) {
+                        ++errors;
+                        break;
+                    }
+                }
+            }
+        });
+    }
+    for (auto& worker : workers) worker.join();
+
+    const auto final = vault.read("stress", created.handle);
+    CHECK(errors.load() == 0);
+    CHECK(final.status == crisp::wire::Status::Ok);
+    if (final.status == crisp::wire::Status::Ok) {
+        const auto* count = crisp::find_value(final.object.value,
+            {crisp::PathSegment::key_segment("count")});
+        CHECK(count && count->type == crisp::ValueType::Int64);
+        if (count && count->type == crisp::ValueType::Int64)
+            CHECK(count->signed_integer == thread_count * increments_per_thread);
+        CHECK(final.object.revision == 1u + static_cast<std::uint64_t>(thread_count * increments_per_thread));
+    }
+}
+
 }
 
 int main() {
@@ -748,6 +840,8 @@ int main() {
     test_extended_custom_callables_and_constructors();
     test_custom_method_journal_replay();
     test_custom_method_runs_outside_store_lock();
+    test_decoder_malformed_input_fuzz_smoke();
+    test_typed_vault_concurrent_increment_stress();
     if (failures) {
         std::cerr << failures << " test(s) failed\n";
         return EXIT_FAILURE;
