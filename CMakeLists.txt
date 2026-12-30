@@ -32,13 +32,19 @@ if(CRISP_BUILD_FUZZERS)
   if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
     message(FATAL_ERROR "CRISP_BUILD_FUZZERS requires Clang with libFuzzer support")
   endif()
-  # Instrument the parser implementation as well as the fuzz entry point.
-  target_compile_options(crisp_core PRIVATE
+  # Build an instrumented copy of only the parser sources. This keeps the
+  # normal server, SDK and test executables free of fuzzing/sanitizer runtimes.
+  add_library(crisp_fuzz_core OBJECT
+      server/src/protocol.cpp
+      server/src/value.cpp
+  )
+  target_include_directories(crisp_fuzz_core PUBLIC server/include)
+  target_compile_features(crisp_fuzz_core PUBLIC cxx_std_20)
+  target_compile_options(crisp_fuzz_core PRIVATE
       -fsanitize=fuzzer-no-link,address,undefined -fno-omit-frame-pointer)
-  # Every executable that links the instrumented static core needs ASan/UBSan runtimes.
-  target_link_options(crisp_core INTERFACE -fsanitize=address,undefined)
+
   add_executable(crisp_decoder_fuzz server/fuzz/decoder_fuzz.cpp)
-  target_link_libraries(crisp_decoder_fuzz PRIVATE crisp_core)
+  target_link_libraries(crisp_decoder_fuzz PRIVATE crisp_fuzz_core)
   target_compile_options(crisp_decoder_fuzz PRIVATE
       -fsanitize=fuzzer,address,undefined -fno-omit-frame-pointer)
   target_link_options(crisp_decoder_fuzz PRIVATE
