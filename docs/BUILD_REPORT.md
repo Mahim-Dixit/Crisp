@@ -2,8 +2,8 @@
 
 **Local verification date:** 2026-12-29
 **CI verification date:** 2026-12-30
-**Latest merged-main CI run:** [GitHub Actions run 52718509878](https://github.com/Mahim-Dixit/Crisp/actions/runs/52718509878)  
-**Verified main commit:** `8aec88f5bb1e2e2cfe480bcf6b9f6ef1686c32a3`  
+**Latest merged-main CI run:** [GitHub Actions run 52720139703](https://github.com/Mahim-Dixit/Crisp/actions/runs/52720139703)  
+**Verified main commit:** `476f71fcfe80add6dacd0b0a5d60ec3546cfaa28`  
 **Host:** Linux x86-64  
 **Compiler:** GCC 14.2.0  
 **CMake:** 3.31.6  
@@ -13,7 +13,7 @@
 
 ## Latest cross-platform CI verification
 
-The complete five-job matrix passed on merged `main` commit `8aec88f5bb1e2e2cfe480bcf6b9f6ef1686c32a3` on 2026-12-30:
+The complete six-job matrix passed on merged `main` commit `476f71fcfe80add6dacd0b0a5d60ec3546cfaa28` on 2026-12-30:
 
 | Job | Result | Coverage |
 |---|---|---|
@@ -22,6 +22,7 @@ The complete five-job matrix passed on merged `main` commit `8aec88f5bb1e2e2cfe4
 | `sanitizers` | Passed | Linux ASan/UBSan build and tests |
 | `windows-msvc` | Passed | Windows Server 2025 / Visual Studio 2026 MSVC Release build and CTest |
 | `container-build` | Passed | Docker Compose configuration and server/web image builds |
+| `fuzz-smoke` | Passed | Clang/libFuzzer instrumented parser build and bounded 20-second decoder campaign |
 
 The Windows job exposed and helped correct Windows SDK `min`/`max` macro pollution. `NOMINMAX` and `WIN32_LEAN_AND_MEAN` are now propagated through the CMake target for Windows builds. These results verify the tested CI configuration and commit; they are not a security certification or a guarantee for every compiler/OS combination.
 
@@ -31,11 +32,11 @@ The exact final source tree, including the idempotent schema-migration retry reg
 
 | Configuration | Build | CTest | Result |
 |---|---:|---:|---|
-| Debug | Passed | 2/2 passed | Passed |
-| Optimized Release | Passed | 2/2 passed | Passed |
-| AddressSanitizer + UndefinedBehaviorSanitizer | Passed | 2/2 passed | Passed |
+| Linux Release (CI native) | Passed | 2/2 passed | Passed |
+| Linux ASan/UBSan (CI) | Passed | 2/2 passed | Passed |
+| Windows MSVC Release (CI) | Passed | 2/2 passed | Passed |
 
-The current CI CTest configuration contains two registered native targets, and the latest main native job reported 2/2 passing. The CI layout keeps native CTest independent of npm packages. The two targets are:
+The current CI CTest configuration contains two registered native targets, and the latest Linux native, Linux ASan/UBSan, and Windows/MSVC jobs each passed both tests (2/2). The CI layout keeps native CTest independent of npm packages. The two targets are:
 
 1. `crisp_tests` — native engine, typed-store, registry, protocol, journal, security and concurrency tests.
 2. `crisp_custom_types_integration` — starts a fresh loopback server and exercises the native C++ client through the real HTTP/binary protocol.
@@ -129,8 +130,8 @@ Additional dependency-free type checks were run for the core browser protocol/va
 
 - Public TLS ingress, production identity provider and per-principal/per-object authorization.
 - Load/soak/capacity benchmarks and multi-process or replicated operation.
-- Long-duration coverage-guided fuzz campaigns across protocol, value, path and WAL recovery; the deterministic malformed-input regression test is not equivalent to a sustained campaign.
-- HTTP throughput/latency, long-duration soak, resource-exhaustion and disk-full/failed-write fault-injection tests.
+- Long-duration coverage-guided fuzz campaigns across protocol, value, path and WAL recovery; the CI fuzzer job is a 20-second harness smoke campaign, not a sustained security campaign.
+- Collected HTTP throughput/latency baselines, long-duration soak, resource-exhaustion and disk-full/failed-write fault-injection tests. A read-only benchmark script is provided, but no benchmark result is claimed.
 - External penetration testing, independent security audit and backup/restore drill on an independent host.
 
 ## Runtime and object model limitations
@@ -141,6 +142,6 @@ Custom types require explicit `Codec<T>` definitions. Templates need explicit co
 
 ## Release assessment
 
-CRISP 0.5.0 is a tested C++ engineering prototype with a portable typed object model, explicit custom struct/class codecs, registered constructors and trusted executable behavior, query and mutation return values, React/native C++ clients, revision conflict protection, tenant-scoped bearer controls, and durable journal/checkpoint recovery. Local Debug, Release and ASan/UBSan builds passed their then-current CTest suite. The 2026-12-30 GitHub Actions five-job matrix passed Linux native, frontend, ASan/UBSan, Windows/MSVC, and Docker/Compose jobs on the documented main commit. Subsequent merged changes added deterministic malformed-input, concurrency and backup/restore tests; the latest main CI run also passed.
+CRISP 0.5.0 is a tested C++ engineering prototype with a portable typed object model, explicit custom struct/class codecs, registered constructors and trusted executable behavior, query and mutation return values, React/native C++ clients, revision conflict protection, tenant-scoped bearer controls, and durable journal/checkpoint recovery. Local Debug, Release and ASan/UBSan builds passed their then-current CTest suite. The 2026-12-30 GitHub Actions six-job matrix passed Linux native, frontend, ASan/UBSan, Windows/MSVC, Docker/Compose, and the bounded Clang/libFuzzer smoke campaign on the documented main commit. The merged test suite includes deterministic malformed-input, concurrency, and clean-stop backup/restore regression tests.
 
 It is **not security-certified and must not be exposed directly to the public Internet**. Before public deployment, add TLS and a trusted identity-aware gateway, fine-grained principal/object/field authorization, rate limits, audit controls, load and fuzz testing, backup/restore validation, and platform-specific release verification. The npm lockfile and `npm ci` workflow are now implemented and passed in the merged-main CI run.
