@@ -2,6 +2,7 @@ cmake_minimum_required(VERSION 3.20)
 project(CRISP VERSION 0.5.0 LANGUAGES CXX)
 
 option(CRISP_BUILD_TESTS "Build CRISP unit tests" ON)
+option(CRISP_BUILD_FUZZERS "Build Clang libFuzzer decoder harness" OFF)
 find_package(Threads REQUIRED)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -24,6 +25,22 @@ if(MSVC)
   target_compile_options(crisp_core PRIVATE /W4 /permissive-)
 else()
   target_compile_options(crisp_core PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+endif()
+
+
+if(CRISP_BUILD_FUZZERS)
+  if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+    message(FATAL_ERROR "CRISP_BUILD_FUZZERS requires Clang with libFuzzer support")
+  endif()
+  # Instrument the parser implementation as well as the fuzz entry point.
+  target_compile_options(crisp_core PRIVATE
+      -fsanitize=fuzzer-no-link,address,undefined -fno-omit-frame-pointer)
+  add_executable(crisp_decoder_fuzz server/fuzz/decoder_fuzz.cpp)
+  target_link_libraries(crisp_decoder_fuzz PRIVATE crisp_core)
+  target_compile_options(crisp_decoder_fuzz PRIVATE
+      -fsanitize=fuzzer,address,undefined -fno-omit-frame-pointer)
+  target_link_options(crisp_decoder_fuzz PRIVATE
+      -fsanitize=fuzzer,address,undefined)
 endif()
 
 add_executable(crisp_server
