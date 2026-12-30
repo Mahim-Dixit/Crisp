@@ -106,9 +106,9 @@ jobs:
           CXX: clang++
         run: >-
           cmake -S . -B build-fuzz -DCMAKE_BUILD_TYPE=RelWithDebInfo
-          -DCRISP_BUILD_FUZZERS=ON
+          -DCRISP_BUILD_TESTS=OFF -DCRISP_BUILD_FUZZERS=ON
       - name: Build instrumented decoder
-        run: cmake --build build-fuzz --parallel 2
+        run: cmake --build build-fuzz --target crisp_decoder_fuzz --parallel 2
       - name: Run bounded fuzz smoke campaign
         run: |
           mkdir -p fuzz-corpus
