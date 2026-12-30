@@ -85,7 +85,8 @@ Store tokens in a secret manager or protected service environment. Do not commit
 - Multi-process or multi-region replication, clustering, leader election, failover, or distributed transactions.
 - Encrypted/authenticated WAL records and schema migration tooling.
 - Formal fuzzing of every protocol decoder and independent penetration testing.
-- Verified production React bundle, container build, and Windows build in the current build environment.
+- Docker/Compose build and Windows/MSVC build have not yet been verified in CI.
+- The frontend has passed a Linux CI type-check, codec test, and Vite production build; npm dependency locking is still pending.
 
 ## Production release gates
 
